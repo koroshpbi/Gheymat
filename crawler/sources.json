@@ -1,0 +1,29 @@
+{
+ "userAgent": "GheymatoBot/0.1 (+https://github.com/YOUR_USER/gheymato)",
+ "delaySeconds": 3,
+ "maxPagesPerSource": 3,
+ "sources": [
+  {
+   "name": "digikala",
+   "enabled": true,
+   "searchUrl": "https://www.digikala.com/search/?q={q}",
+   "render": true,
+   "note": "کاندید؛ فقط پس از موفقیت verify.py (≥۱۰ محصول، ≥۷۰٪) خودکار فعال می‌شود. enabled=false یعنی خاموش‌کردن دستی"
+  },
+  {
+   "name": "torob",
+   "enabled": true,
+   "searchUrl": "https://torob.com/search/?query={q}",
+   "render": true,
+   "note": "کاندید؛ فقط پس از موفقیت verify.py (≥۱۰ محصول، ≥۷۰٪) خودکار فعال می‌شود. enabled=false یعنی خاموش‌کردن دستی"
+  },
+  {
+   "name": "basalam",
+   "enabled": true,
+   "searchUrl": "https://basalam.com/search?q={q}",
+   "render": true,
+   "note": "کاندید؛ فقط پس از موفقیت verify.py (≥۱۰ محصول، ≥۷۰٪) خودکار فعال می‌شود. enabled=false یعنی خاموش‌کردن دستی"
+  }
+ ],
+ "products": []
+}

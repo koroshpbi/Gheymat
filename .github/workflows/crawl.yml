@@ -1,0 +1,16 @@
+name: crawl
+on: { schedule: [{ cron: '0 */3 * * *' }], workflow_dispatch: {} }
+permissions: { contents: write }
+jobs:
+  crawl:
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -r crawler/requirements.txt && playwright install --with-deps chromium
+      - run: python -m pytest tests -q
+      - run: python crawler/run.py
+      - run: |
+          git config user.name gheymato-bot && git config user.email bot@users.noreply.github.com
+          git add public/data state && (git diff --cached --quiet || git commit -m "data: update prices" && git push)

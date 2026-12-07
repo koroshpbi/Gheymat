@@ -1,0 +1,29 @@
+name: queue
+on: { schedule: [{ cron: '*/10 * * * *' }], workflow_dispatch: {} }
+permissions: { contents: write }
+concurrency: { group: queue, cancel-in-progress: false }
+jobs:
+  q:
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}   # set repo variable RUNNER=self-hosted to run from your own PC/IP
+    timeout-minutes: 25
+    env: { SUPABASE_URL: '${{ secrets.SUPABASE_URL }}', SUPABASE_SERVICE_KEY: '${{ secrets.SUPABASE_SERVICE_KEY }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - id: chk
+        run: |
+          # reaper (cheap): requests stuck running >30min or pending >24h become failed
+          H=(-H "apikey: $SUPABASE_SERVICE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_KEY" -H 'Content-Type: application/json')
+          T1=$(date -u -d '30 minutes ago' +%Y-%m-%dT%H:%M:%SZ); T2=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          curl -s -X PATCH "$SUPABASE_URL/rest/v1/search_requests?status=eq.running&started_at=lt.$T1" "${H[@]}" -d '{"status":"failed","error":"timeout"}' || true
+          curl -s -X PATCH "$SUPABASE_URL/rest/v1/search_requests?status=eq.pending&created_at=lt.$T2" "${H[@]}" -d '{"status":"failed","error":"expired"}' || true  # cheap check first: skip the heavy install when nothing is waiting
+          n=$(curl -s "$SUPABASE_URL/rest/v1/search_requests?status=eq.pending&select=id&limit=1" -H "apikey: $SUPABASE_SERVICE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_KEY" | grep -c '"id"' || true)
+          echo "n=$n" >> "$GITHUB_OUTPUT"
+      - if: steps.chk.outputs.n != '0'
+        uses: actions/setup-python@v5
+        with: { python-version: '3.12', cache: pip, cache-dependency-path: crawler/requirements.txt }
+      - if: steps.chk.outputs.n != '0'
+        run: pip install -r crawler/requirements.txt && playwright install --with-deps chromium && python crawler/work_queue.py
+      - if: steps.chk.outputs.n != '0'
+        run: |
+          git config user.name gheymato-bot && git config user.email bot@users.noreply.github.com
+          git add public/data state && (git diff --cached --quiet || git commit -m "data: queue results" && git pull --rebase && git push)
