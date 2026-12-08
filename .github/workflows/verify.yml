@@ -10,6 +10,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: pip install -r crawler/requirements.txt && playwright install --with-deps chromium
+      - run: mkdir -p reports && GHEYMATO_NO_RENDER=1 python crawler/diagnose.py 'iphone 13' 2>&1 | tee reports/diagnose.txt || true   # plain-HTTP probe: robots.txt, status codes
       - run: python crawler/verify.py   # real test of every candidate source over the product registry
       - uses: actions/upload-artifact@v4
         with: { name: verification, path: reports/verification.json }
