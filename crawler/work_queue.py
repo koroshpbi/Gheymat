@@ -22,7 +22,7 @@ class Api:
     def reap(s):  # never leave a request waiting forever
         s._patch({'status': 'eq.running', 'started_at': 'lt.' + now(30)}, {'status': 'failed', 'error': 'timeout', 'done_at': now()})
         s._patch({'status': 'eq.pending', 'created_at': 'lt.' + now(1440)}, {'status': 'failed', 'error': 'expired', 'done_at': now()})
-PRIORITY = ('challenge_page', 'robots_blocked', 'http_403', 'http_429', 'circuit_open', 'network')
+PRIORITY = ('challenge_page', 'robots_blocked', 'robots_unreachable', 'http_403', 'http_429', 'circuit_open', 'network')
 def outcome(kinds):
     """Result of ONE product across all sources -> (status, error). CAPTCHA/blocks are reported precisely, never as 'no results'."""
     kinds = [k for k in kinds if k]

@@ -61,8 +61,8 @@ STRATEGIES = [('jsonld', s_jsonld), ('embedded', s_embedded), ('meta', s_meta), 
 
 def fetch_page(url, cfg, session, render):
     """-> (html, [json bodies captured from the page's own network calls]). Honors robots.txt + per-host delay."""
-    if not render: return core.fetch_html(url, cfg, session, False), []
-    if not core.allowed(url, cfg['userAgent'], session): raise PermissionError('blocked by robots.txt')
+    if not render or os.environ.get('GHEYMATO_NO_RENDER'): return core.fetch_html(url, cfg, session, False), []  # NO_RENDER: for devices without a browser (e.g. Termux)
+    core.require_robots(url, cfg['userAgent'], session)
     core.polite_wait(url, cfg['delaySeconds']); from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
         b = pw.chromium.launch(); pg = b.new_page(user_agent=cfg['userAgent'], locale='fa-IR'); bodies = []
@@ -104,6 +104,7 @@ def extract(src, product, html, url, xhr, prefer=None):
     return [], None
 
 CHALLENGE = re.compile(r'captcha|just a moment|cf-challenge|access denied|verify you are human', re.I)
+LAST_DETAIL = {}  # (source, product) -> short error text, for reports
 def kind_of(e):
     import requests
     if isinstance(e, requests.HTTPError): return f"http_{e.response.status_code}" if e.response is not None else 'http_error'
@@ -113,9 +114,10 @@ def one(src, cfg, p, session, fetch, prefer):
     url = src['searchUrl'].format(q=quote(f"{p['brand']} {p['model']}".strip()))
     for attempt in range(2):
         try: html, xhr = fetch(url, cfg, session, src.get('render', False))
-        except PermissionError: return [], None, 'robots_blocked', url  # a block is reported, never retried or bypassed
+        except PermissionError as e:  # reported, never retried or bypassed; 'unreachable' = robots.txt itself could not be read
+            LAST_DETAIL[(src['name'], p['id'])] = str(e); return [], None, ('robots_unreachable' if 'unreachable' in str(e) else 'robots_blocked'), url
         except Exception as e:
-            if attempt: return [], None, kind_of(e), url
+            if attempt: LAST_DETAIL[(src['name'], p['id'])] = f'{type(e).__name__}: {e}'[:200]; return [], None, kind_of(e), url
             continue
         try: got, strat = extract(src, p, html, url, xhr, prefer)
         except Exception: got, strat = [], None

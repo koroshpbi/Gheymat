@@ -17,17 +17,24 @@ def matches(product, title):
     need = [t for t in tokens(product['model']) if t not in STOP]; have = set(tokens(title))
     return bool(need) and all(t in have for t in need) and (VARIANT & have) == (VARIANT & set(need))
 
-_robots, _last = {}, {}
+_robots, _last, ROBOTS_WHY = {}, {}, {}
 def allowed(url, ua, session):
+    """robots.txt check. ROBOTS_WHY[host] says WHY: 'ok' | 'unreachable: HTTP 403' | 'unreachable: <ExcName>'. Unreachable => treated as disallowed (conservative)."""
     u = urlparse(url); host = u.netloc
     if host not in _robots:
         p = rp.RobotFileParser()
         try:
             r = session.get(f'{u.scheme}://{host}/robots.txt', timeout=15, headers={'User-Agent': ua})
-            p.parse(r.text.splitlines()) if r.status_code == 200 else p.parse(['User-agent: *', 'Disallow:'] if r.status_code == 404 else ['User-agent: *', 'Disallow: /'])
-        except Exception: p.parse(['User-agent: *', 'Disallow: /'])  # unreachable robots => be conservative
+            if r.status_code == 200: p.parse(r.text.splitlines()); ROBOTS_WHY[host] = 'ok'
+            elif r.status_code == 404: p.parse(['User-agent: *', 'Disallow:']); ROBOTS_WHY[host] = 'ok'
+            else: p.parse(['User-agent: *', 'Disallow: /']); ROBOTS_WHY[host] = f'unreachable: HTTP {r.status_code}'
+        except Exception as e: p.parse(['User-agent: *', 'Disallow: /']); ROBOTS_WHY[host] = f'unreachable: {type(e).__name__}'
         _robots[host] = p
     return _robots[host].can_fetch(ua, url)
+def require_robots(url, ua, session):
+    if not allowed(url, ua, session):
+        why = ROBOTS_WHY.get(urlparse(url).netloc, 'ok')
+        raise PermissionError('robots.txt ' + why if why.startswith('unreachable') else 'blocked by robots.txt')
 
 def polite_wait(url, delay):
     host = urlparse(url).netloc; w = _last.get(host, 0) + delay - time.time()
@@ -36,7 +43,7 @@ def polite_wait(url, delay):
 
 def fetch_html(url, cfg, session, render=False):
     ua = cfg['userAgent']
-    if not allowed(url, ua, session): raise PermissionError('blocked by robots.txt')
+    require_robots(url, ua, session)
     polite_wait(url, cfg['delaySeconds'])
     if render:
         from playwright.sync_api import sync_playwright  # lazy import

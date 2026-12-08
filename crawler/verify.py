@@ -11,7 +11,7 @@ visible_prices = pipeline.visible_prices
 def check_product(src, cfg, p, session, fetch=pipeline.fetch_page):
     r = dict(product=p['id'], strategy=None, error=None, url=None, amount_toman=None, **{k: False for k in CHECKS})
     got, strat, kind, _ = pipeline.one(src, cfg, p, session, fetch, None)
-    if kind: r['error'] = kind; return r
+    if kind: r['error'] = kind; r['detail'] = pipeline.LAST_DETAIL.get((src['name'], p['id'])); return r
     o = got[0]; r.update(found=True, strategy=strat, url=o.get('sourceUrl'), price_extracted=o['amount'] > 0, amount_toman=core_toman(o))
     try: html, _ = fetch(o['sourceUrl'], cfg, session, src.get('render', False)); r['page_opened'] = True
     except Exception as e: r['error'] = pipeline.kind_of(e) if not isinstance(e, PermissionError) else 'robots_blocked'; return r
