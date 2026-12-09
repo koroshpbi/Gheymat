@@ -3,7 +3,7 @@ import json, pathlib, sys, requests
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-import core, pipeline
+import core, pipeline, discovery
 ROOT = pathlib.Path(__file__).resolve().parent.parent; OUT = ROOT / 'public' / 'data'
 def load_cfg():
     d = pathlib.Path(__file__).parent; cfg = json.loads((d / 'sources.json').read_text(encoding='utf-8'))
@@ -14,6 +14,13 @@ def crawl(cfg, products):
     pipeline.REVIEWS.clear(); s = requests.Session(); prices, status = [], []
     with ThreadPoolExecutor(max_workers=4) as ex:  # sources in parallel; each source sequential + polite
         for ps, st in ex.map(lambda src: pipeline.process_source(dict(src, enabled=pipeline.is_active(src)), cfg, products, s), cfg['sources']): prices += ps; status.append(st)
+    if discovery.enabled():  # Google-like discovery for each product, any store that shows up
+        for p in products:
+            try: dp, by = discovery.discover(p, cfg, s)
+            except Exception as e: status.append(dict(name='web-search', state='error', lastRun=None, prices=0, reasons={type(e).__name__: 1}, byProduct={p['id']: 'network'}, error=f'search failed: {type(e).__name__}')); continue
+            prices += dp
+            for d, kinds in by.items():
+                bad = [k for k in kinds if k != 'ok']; status.append(dict(name=f'web:{d}', state='ok' if 'ok' in kinds else 'error', lastRun=None, prices=sum(x['source'] == d for x in dp), reasons={k: bad.count(k) for k in set(bad)}, byProduct={p['id']: 'ok' if 'ok' in kinds else bad[0]}))
     prices = core.flag_outliers(prices)
     for p in prices: p.pop('_rating', None); p.pop('_reviews', None)
     rv = {}

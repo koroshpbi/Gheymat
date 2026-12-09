@@ -85,7 +85,7 @@ def to_prices(product, source, offers, city=None):
     now = datetime.now(timezone.utc).isoformat(); res = []
     for o in offers:
         if not o['currency'] or o['amount'] <= 0 or not matches(product, o['title']): continue  # no guessing currency
-        res.append(dict(productId=product['id'], amount=o['amount'], currency=o['currency'], source=source, sourceUrl=o['url'], checkedAt=now,
+        res.append(dict(productId=product['id'], amount=o['amount'], currency=o['currency'], source=source, sourceUrl=o['url'], checkedAt=now, title=o['title'],
                         validity='likely', kind='store', city=city, stock=o['stock'], _rating=o['rating'], _reviews=o['reviews']))
     return res
 

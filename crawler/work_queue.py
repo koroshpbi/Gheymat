@@ -3,7 +3,7 @@ Every request ends as done | failed(error code); nothing stays pending/running f
 import os, sys, hashlib, pathlib, requests
 from datetime import datetime, timedelta, timezone
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-import core, run
+import core, run, discovery
 now = lambda d=0: (datetime.now(timezone.utc) - timedelta(minutes=d)).isoformat()
 def slug(norm): return 'q-' + hashlib.sha1(norm.encode()).hexdigest()[:10]
 class Api:
@@ -34,7 +34,7 @@ def process(api, crawl=run.crawl, write=run.merge_write, limit=5, cfg=None):
     api.reap(); reqs = api.claim(limit)
     if not reqs: print('queue empty'); return 0
     ids = [r['id'] for r in reqs]; cfg = cfg or run.load_cfg()
-    if not run.active_sources(cfg): api.mark(ids, 'failed', 'no_sources_enabled'); return 0  # no source has passed verification yet
+    if not run.active_sources(cfg) and not discovery.enabled(): api.mark(ids, 'failed', 'no_sources_enabled'); return 0  # no verified source and no web-search key
     products, pid_of = {}, {}
     for r in reqs:
         n = ' '.join(core.tokens(r['query']))
