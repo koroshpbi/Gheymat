@@ -2,7 +2,7 @@
 Per-source override: crawler/connectors/<name>.py may define extract(html, url, xhr) -> offers (auto-discovered, no core change)."""
 import json, re, time, pathlib, importlib
 from datetime import datetime, timezone
-from urllib.parse import quote
+from urllib.parse import quote, urljoin
 from bs4 import BeautifulSoup
 import core, comments
 REVIEWS = []  # summaries collected by process_source; written by run.py
@@ -15,7 +15,7 @@ def num(v):
         for k in PRICE_K:
             if k in v and (r := num(v[k])): return r
         return None
-    try: return float(''.join(D.get(c, c) for c in str(v)).replace(',', '').replace('٬', '')) if not isinstance(v, bool) else None
+    try: return float(''.join(D.get(c, c) for c in str(v)).replace(',', '').replace('٬', '').replace('٫', '.')) if not isinstance(v, bool) else None
     except Exception: return None
 def mk(title, amount, cur, url, stock='unknown'): return dict(title=title, amount=amount, currency=cur, url=url, stock=stock, rating=None, reviews=None)
 
@@ -47,35 +47,55 @@ def s_xhr(html, url, xhr, cur):
     out = []
     for body in xhr or []: walk(body, url, cur, out)
     return out
-def visible_prices(html):  # [(toman, unit)] for every '<number> تومان|ریال' in the page's visible text
+SCALE = {'هزار': 1e3, 'میلیون': 1e6, 'ملیون': 1e6, 'میلیارد': 1e9}  # cars/real-estate sites write «۵۸۰ میلیون تومان»
+PRICE_RE = re.compile(r'([0-9۰-۹٠-٩][0-9۰-۹٠-٩,٬\.٫]*)\s*(هزار|میلیون|ملیون|میلیارد)?\s*(تومان|ریال)')
+def price_matches(text):
+    """[(value_in_unit, unit)] for every '<number> [scale] تومان|ریال'; tiny values (<1000) are ignored as noise."""
     out = []
-    for m in PRICE_RE.finditer(BeautifulSoup(html, 'html.parser').get_text(' ', strip=True)):
-        n = num(m.group(1))
-        if n: out.append((n / 10 if m.group(2) == 'ریال' else n, m.group(2)))
+    for m in PRICE_RE.finditer(text):
+        n = num(m.group(1)); v = n * SCALE.get(m.group(2), 1) if n else None
+        if v and v >= 1000: out.append((v, m.group(3)))
     return out
-PRICE_RE = re.compile(r'([0-9۰-۹٠-٩][0-9۰-۹٠-٩,٬]{3,})\s*(تومان|ریال)')
-def s_dom(html, url, xhr, cur):  # last resort, product pages only: first price-with-unit next to the h1
-    s = BeautifulSoup(html, 'html.parser'); h = s.find('h1'); m = PRICE_RE.search(s.get_text(' ', strip=True))
-    return [mk(h.get_text(' ', strip=True), num(m.group(1)), 'IRT' if m.group(2) == 'تومان' else 'IRR', url)] if h and m else []
-STRATEGIES = [('jsonld', s_jsonld), ('embedded', s_embedded), ('meta', s_meta), ('xhr', s_xhr), ('dom', s_dom)]
+def visible_prices(html):  # [(toman, unit)] for every price in the page's visible text
+    return [(v / 10 if u == 'ریال' else v, u) for v, u in price_matches(BeautifulSoup(html, 'html.parser').get_text(' ', strip=True))]
+def s_dom(html, url, xhr, cur):  # last resort, product pages only: first price-with-unit in the page text, next to the h1
+    s = BeautifulSoup(html, 'html.parser'); h = s.find('h1'); pm = price_matches(s.get_text(' ', strip=True))
+    return [mk(h.get_text(' ', strip=True), pm[0][0], 'IRT' if pm[0][1] == 'تومان' else 'IRR', url)] if h and pm else []
+def s_cards(html, url, xhr, cur):
+    """Listing pages: one offer per product card. Price = a number written right before تومان/ریال (never a rating or a % badge); the unit WORD gives the currency. Lowest unit-tagged number = sale price. Confirmed later against the product page."""
+    out, seen = [], set()
+    for card in BeautifulSoup(html, 'html.parser').select('[data-product-id], [class*="product-card"], [class*="ProductCard"], article'):
+        a = card.select_one('a[href]')
+        if not a: continue
+        href = urljoin(url, a['href'])
+        if href in seen: continue
+        seen.add(href); el = card.select_one('h2, h3, [class*="title"]'); name = (el or a).get_text(' ', strip=True)
+        found = price_matches(card.get_text(' ', strip=True))
+        if name and found: v, u = min(found); out.append(mk(name, v, 'IRT' if u == 'تومان' else 'IRR', href))
+    return out
+STRATEGIES = [('jsonld', s_jsonld), ('embedded', s_embedded), ('meta', s_meta), ('xhr', s_xhr), ('cards', s_cards), ('dom', s_dom)]
 
 def fetch_page(url, cfg, session, render):
     """-> (html, [json bodies captured from the page's own network calls]). Honors robots.txt + per-host delay."""
     if not render or os.environ.get('GHEYMATO_NO_RENDER'): return core.fetch_html(url, cfg, session, False), []  # NO_RENDER: for devices without a browser (e.g. Termux)
     core.require_robots(url, cfg['userAgent'], session)
-    core.polite_wait(url, cfg['delaySeconds']); from playwright.sync_api import sync_playwright
+    core.polite_wait(url, cfg['delaySeconds']); from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
     with sync_playwright() as pw:
-        b = pw.chromium.launch(); pg = b.new_page(user_agent=cfg['userAgent'], locale='fa-IR'); bodies = []
+        b = pw.chromium.launch(args=['--no-sandbox']); pg = b.new_page(user_agent=cfg['userAgent'], locale='fa-IR'); bodies = []
         def on(r):
             try:
                 if 'json' in (r.headers.get('content-type') or ''): bodies.append(r.json())
             except Exception: pass
-        pg.on('response', on); pg.goto(url, wait_until='networkidle', timeout=45000); html = pg.content(); b.close(); return html, bodies
+        pg.on('response', on)
+        try: pg.goto(url, wait_until='domcontentloaded', timeout=45000); pg.wait_for_timeout(5000)  # let the page's own XHR calls finish (sites with constant traffic never reach 'networkidle')
+        except PWTimeout: pass  # use whatever loaded so far
+        html = pg.content(); b.close(); return html, bodies
 
 import threading, os
 _LOCK = threading.Lock()
+def verified_filename(): return 'verified_local.json' if os.environ.get('GHEYMATO_ENV') == 'local' else 'verified.json'  # verification belongs to the environment (IP) it ran on
 def verified_names():
-    try: return {k for k, v in json.loads((STATE / 'verified.json').read_text()).items() if v}
+    try: return {k for k, v in json.loads((STATE / verified_filename()).read_text()).items() if v}
     except Exception: return set()
 def is_active(src):  # ONE rule: `enabled` is only a manual kill-switch (default on); activation itself comes from a passed verification
     return src.get('enabled', True) is not False and src['name'] in verified_names()

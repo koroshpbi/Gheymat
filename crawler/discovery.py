@@ -20,10 +20,15 @@ def pick(results, per_domain=MAX_PER_DOMAIN, limit=MAX_URLS):
         n[d] = n.get(d, 0) + 1; out.append(r)
         if len(out) >= limit: break
     return out
+CLASSIFIEDS = ('divar.ir', 'sheypoor.com')  # private-seller ads, not shop prices -> kind 'seller_claimed', never in store averages
+USED = ('استوک', 'کارکرده', 'دست دوم', 'دستدوم', 'used', 'refurbished')
 def confirm(got, html, d):
     vis = pipeline.visible_prices(html)
     for x in got:
-        x['source'] = d; x['validity'] = 'verified' if vis and any(abs(t - pipeline.core_toman(x)) < 1 for t, _ in vis) else 'review'  # unconfirmed => excluded from averages
+        x['source'] = d
+        if d.endswith(CLASSIFIEDS): x['kind'] = 'seller_claimed'
+        x['validity'] = 'verified' if vis and any(abs(t - pipeline.core_toman(x)) < 1 for t, _ in vis) else 'review'  # unconfirmed => excluded from averages
+        if any(w in (x.get('title') or '').lower() for w in USED): x['validity'] = 'review'  # used/refurbished is a different product condition
     return got
 def read_url(item, product, cfg, session, fetch=pipeline.fetch_page):
     """-> (prices, failure_kind|None). Reports robots blocks / CAPTCHA pages; never bypasses them."""

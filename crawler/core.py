@@ -11,11 +11,12 @@ def tokens(s):
     s = ''.join(str(FA.index(c)) if c in FA else str(AR.index(c)) if c in AR else c for c in s).lower()
     return [ALIAS.get(t, t) for t in re.split(r'[^\w]+', s) if t]
 
+NOT_CASH = {'اقساطی', 'قسطی', 'قسط', 'اجاره', 'رهن'}  # installment / rent listings are not a purchase price
 VARIANT, STOP = {'max', 'plus', 'ultra', 'mini', 'lite', 'pro', 'se', 'fe'}, {'phone', 'قیمت', 'خرید', 'گوشی', 'موبایل'}
 def matches(product, title):
     """Every model token must be in the title (brand optional: shops often omit it); variant words must agree exactly."""
     need = [t for t in tokens(product['model']) if t not in STOP]; have = set(tokens(title))
-    return bool(need) and all(t in have for t in need) and (VARIANT & have) == (VARIANT & set(need))
+    return bool(need) and not (NOT_CASH & have) and all(t in have for t in need) and (VARIANT & have) == (VARIANT & set(need))
 
 _robots, _last, ROBOTS_WHY = {}, {}, {}
 def allowed(url, ua, session):
