@@ -6,7 +6,7 @@ jobs:
   q:
     runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}   # set repo variable RUNNER=self-hosted to run from your own PC/IP
     timeout-minutes: 25
-    env: { SUPABASE_URL: '${{ secrets.SUPABASE_URL }}', SUPABASE_SERVICE_KEY: '${{ secrets.SUPABASE_SERVICE_KEY }}' }
+    env: { SUPABASE_URL: '${{ secrets.SUPABASE_URL }}', SUPABASE_SERVICE_KEY: '${{ secrets.SUPABASE_SERVICE_KEY }}', TINYFISH_API_KEY: '${{ secrets.TINYFISH_API_KEY }}' }
     steps:
       - uses: actions/checkout@v4
       - id: chk
