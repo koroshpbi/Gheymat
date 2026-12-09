@@ -37,9 +37,9 @@ def merge_write(products, prices, status, reviews, out=None):
     w('prices.json', keep_old + prices); w('products.json', keep(_read('products.json', [])) + products)
     rv = _read('reviews.json', {}); [rv.__setitem__(k, v) for k, v in reviews.items()]; w('reviews.json', rv)  # reviews of failed products stay
     errors = [f"{x['name']}: {x['error']}" for x in status if x.get('error')]
-    w('status.json', dict(engine='not_started' if not any(x['state'] != 'disabled' for x in status) else 'error' if errors else 'idle', updatedAt=datetime.now(timezone.utc).isoformat(), sources=status, errors=errors))
+    w('status.json', dict(discovery='on' if discovery.enabled() else 'off: TINYFISH_API_KEY missing or empty', engine='not_started' if not any(x['state'] != 'disabled' for x in status) else 'error' if errors else 'idle', updatedAt=datetime.now(timezone.utc).isoformat(), sources=status, errors=errors))
     return errors
 def main():
     cfg = load_cfg(); prices, status, rv = crawl(cfg, cfg['products']); errs = merge_write(cfg['products'], prices, status, rv)
-    print(f'{len(prices)} prices, {len(errs)} source errors')
+    print(f'discovery: {"ON" if discovery.enabled() else "OFF (TINYFISH_API_KEY missing or empty)"}; {len(prices)} prices, {len(errs)} source errors')
 if __name__ == '__main__': main()
