@@ -1,6 +1,8 @@
 const URL = import.meta.env.VITE_SUPABASE_URL as string | undefined, KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined; // anon key is public by design; the table itself is not readable/writable with it
 export const queueEnabled = !!(URL && KEY);
-const h = { apikey: KEY ?? '', Authorization: `Bearer ${KEY ?? ''}`, 'Content-Type': 'application/json' };
+// new-style publishable keys (sb_publishable_…) are not JWTs: send them in `apikey` only; legacy JWT anon keys also as Bearer
+const h: Record<string, string> = { apikey: KEY ?? '', 'Content-Type': 'application/json' };
+if (KEY && !KEY.startsWith('sb_')) h.Authorization = `Bearer ${KEY}`;
 export interface Req { id: string; status: string; duplicate?: boolean; }
 const rpc = async (fn: string, body: object) => {
   const r = await fetch(`${URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: h, body: JSON.stringify(body) });
