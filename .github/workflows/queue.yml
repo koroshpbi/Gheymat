@@ -12,11 +12,12 @@ jobs:
       - id: chk
         run: |
           # reaper (cheap): requests stuck running >30min or pending >24h become failed
-          H=(-H "apikey: $SUPABASE_SERVICE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_KEY" -H 'Content-Type: application/json')
+          AUTH=(-H "apikey: $SUPABASE_SERVICE_KEY"); case "$SUPABASE_SERVICE_KEY" in sb_*) ;; *) AUTH+=(-H "Authorization: Bearer $SUPABASE_SERVICE_KEY");; esac  # new sb_secret_ keys are not JWTs: apikey header only
+          H=("${AUTH[@]}" -H 'Content-Type: application/json')
           T1=$(date -u -d '30 minutes ago' +%Y-%m-%dT%H:%M:%SZ); T2=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
           curl -s -X PATCH "$SUPABASE_URL/rest/v1/search_requests?status=eq.running&started_at=lt.$T1" "${H[@]}" -d '{"status":"failed","error":"timeout"}' || true
           curl -s -X PATCH "$SUPABASE_URL/rest/v1/search_requests?status=eq.pending&created_at=lt.$T2" "${H[@]}" -d '{"status":"failed","error":"expired"}' || true  # cheap check first: skip the heavy install when nothing is waiting
-          n=$(curl -s "$SUPABASE_URL/rest/v1/search_requests?status=eq.pending&select=id&limit=1" -H "apikey: $SUPABASE_SERVICE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_KEY" | grep -c '"id"' || true)
+          n=$(curl -s "$SUPABASE_URL/rest/v1/search_requests?status=eq.pending&select=id&limit=1" "${AUTH[@]}" | grep -c '"id"' || true)
           echo "n=$n" >> "$GITHUB_OUTPUT"
       - if: steps.chk.outputs.n != '0'
         uses: actions/setup-python@v5
