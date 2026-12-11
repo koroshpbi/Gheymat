@@ -17,7 +17,12 @@ jobs:
           T1=$(date -u -d '30 minutes ago' +%Y-%m-%dT%H:%M:%SZ); T2=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
           curl -s -X PATCH "$SUPABASE_URL/rest/v1/search_requests?status=eq.running&started_at=lt.$T1" "${H[@]}" -d '{"status":"failed","error":"timeout"}' || true
           curl -s -X PATCH "$SUPABASE_URL/rest/v1/search_requests?status=eq.pending&created_at=lt.$T2" "${H[@]}" -d '{"status":"failed","error":"expired"}' || true  # cheap check first: skip the heavy install when nothing is waiting
-          n=$(curl -s "$SUPABASE_URL/rest/v1/search_requests?status=eq.pending&select=id&limit=1" "${AUTH[@]}" | grep -c '"id"' || true)
+          echo "debug: url set=$([ -n "$SUPABASE_URL" ] && echo yes || echo NO), key set=$([ -n "$SUPABASE_SERVICE_KEY" ] && echo yes || echo NO)"
+          RESP=$(curl -s -w '\n%{http_code}' "$SUPABASE_URL/rest/v1/search_requests?status=eq.pending&select=id&limit=1" "${AUTH[@]}" || true)
+          CODE=$(echo "$RESP" | tail -n1); BODY=$(echo "$RESP" | head -n -1)
+          echo "debug: supabase http=$CODE body=${BODY:0:200}"
+          n=$(echo "$BODY" | grep -c '"id"' || true)
+          echo "debug: pending found n=$n"
           echo "n=$n" >> "$GITHUB_OUTPUT"
       - if: steps.chk.outputs.n != '0'
         uses: actions/setup-python@v5
