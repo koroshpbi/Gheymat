@@ -23,6 +23,8 @@ jobs:
           echo "debug: supabase http=$CODE body=${BODY:0:200}"
           n=$(echo "$BODY" | grep -c '"id"' || true)
           echo "debug: pending found n=$n"
+          echo "debug: time=$(date -u +%H:%M:%S) UTC, key prefix=${SUPABASE_SERVICE_KEY:0:9}, project=$(echo "$SUPABASE_URL" | cut -c9-16)"
+          curl -s -o /dev/null -D - -H 'Prefer: count=exact' "$SUPABASE_URL/rest/v1/search_requests?select=id&limit=1" "${AUTH[@]}" | grep -i -E '^HTTP/|^content-range' | sed 's/^/debug: all-rows check: /' || true
           echo "n=$n" >> "$GITHUB_OUTPUT"
       - if: steps.chk.outputs.n != '0'
         uses: actions/setup-python@v5
