@@ -6,8 +6,12 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import core, run, discovery
 now = lambda d=0: (datetime.now(timezone.utc) - timedelta(minutes=d)).isoformat()
 def slug(norm): return 'q-' + hashlib.sha1(norm.encode()).hexdigest()[:10]
+def headers(key):  # new-style keys (sb_secret_…/sb_publishable_…) are not JWTs: send them in `apikey` only; legacy JWT keys also as Bearer
+    h = {'apikey': key, 'Content-Type': 'application/json'}
+    if not key.startswith('sb_'): h['Authorization'] = 'Bearer ' + key
+    return h
 class Api:
-    def __init__(s, url, key): s.u = url.rstrip('/') + '/rest/v1/search_requests'; s.h = {'apikey': key, 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'}
+    def __init__(s, url, key): s.u = url.rstrip('/') + '/rest/v1/search_requests'; s.h = headers(key)
     def _patch(s, params, body): requests.patch(s.u, params=params, json=body, headers=s.h, timeout=30).raise_for_status()
     def pending(s, n): r = requests.get(s.u, params={'status': 'eq.pending', 'order': 'created_at', 'limit': n}, headers=s.h, timeout=30); r.raise_for_status(); return r.json()
     def claim(s, n):  # atomic: only rows still 'pending' flip to 'running'; two workers can never take the same request
