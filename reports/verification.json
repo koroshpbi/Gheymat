@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-08T10:39:43.066121+00:00",
+ "generatedAt": "2026-12-14T04:41:00.823910+00:00",
  "sources": {
   "digikala": {
    "tested": 10,
@@ -18,7 +18,7 @@
     {
      "product": "iphone-13",
      "strategy": null,
-     "error": "network",
+     "error": "no_match",
      "url": null,
      "amount_toman": null,
      "found": false,
@@ -27,12 +27,12 @@
      "price_matches_page": false,
      "link_valid": false,
      "currency_ok": false,
-     "detail": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\nnavigating to \"https://www.digikala.com/search/?q=%D8%A7%D9%BE%D9%84%20iphone%2013\", waiting until \"networkidle\"\n"
+     "detail": null
     },
     {
      "product": "iphone-14",
      "strategy": null,
-     "error": "network",
+     "error": "no_match",
      "url": null,
      "amount_toman": null,
      "found": false,
@@ -41,12 +41,12 @@
      "price_matches_page": false,
      "link_valid": false,
      "currency_ok": false,
-     "detail": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\nnavigating to \"https://www.digikala.com/search/?q=%D8%A7%D9%BE%D9%84%20iphone%2014\", waiting until \"networkidle\"\n"
+     "detail": null
     },
     {
      "product": "iphone-15",
      "strategy": null,
-     "error": "network",
+     "error": "no_match",
      "url": null,
      "amount_toman": null,
      "found": false,
@@ -55,12 +55,12 @@
      "price_matches_page": false,
      "link_valid": false,
      "currency_ok": false,
-     "detail": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\nnavigating to \"https://www.digikala.com/search/?q=%D8%A7%D9%BE%D9%84%20iphone%2015\", waiting until \"networkidle\"\n"
+     "detail": null
     },
     {
      "product": "iphone-16-pro-max",
      "strategy": null,
-     "error": "network",
+     "error": "no_match",
      "url": null,
      "amount_toman": null,
      "found": false,
@@ -69,12 +69,12 @@
      "price_matches_page": false,
      "link_valid": false,
      "currency_ok": false,
-     "detail": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\nnavigating to \"https://www.digikala.com/search/?q=%D8%A7%D9%BE%D9%84%20iphone%2016%20pro%20max\", waiting until \"networkidle\"\n"
+     "detail": null
     },
     {
      "product": "galaxy-a54",
      "strategy": null,
-     "error": "network",
+     "error": "no_match",
      "url": null,
      "amount_toman": null,
      "found": false,
@@ -83,12 +83,12 @@
      "price_matches_page": false,
      "link_valid": false,
      "currency_ok": false,
-     "detail": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\nnavigating to \"https://www.digikala.com/search/?q=%D8%B3%D8%A7%D9%85%D8%B3%D9%88%D9%86%DA%AF%20galaxy%20a54\", waiting until \"networkidle\"\n"
+     "detail": null
     },
     {
      "product": "galaxy-a15",
      "strategy": null,
-     "error": "network",
+     "error": "no_match",
      "url": null,
      "amount_toman": null,
      "found": false,
@@ -97,12 +97,12 @@
      "price_matches_page": false,
      "link_valid": false,
      "currency_ok": false,
-     "detail": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\nnavigating to \"https://www.digikala.com/search/?q=%D8%B3%D8%A7%D9%85%D8%B3%D9%88%D9%86%DA%AF%20galaxy%20a15\", waiting until \"networkidle\"\n"
+     "detail": null
     },
     {
      "product": "galaxy-s24",
      "strategy": null,
-     "error": "network",
+     "error": "no_match",
      "url": null,
      "amount_toman": null,
      "found": false,
@@ -111,12 +111,12 @@
      "price_matches_page": false,
      "link_valid": false,
      "currency_ok": false,
-     "detail": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\nnavigating to \"https://www.digikala.com/search/?q=%D8%B3%D8%A7%D9%85%D8%B3%D9%88%D9%86%DA%AF%20galaxy%20s24\", waiting until \"networkidle\"\n"
+     "detail": null
     },
     {
      "product": "galaxy-s24-ultra",
      "strategy": null,
-     "error": "network",
+     "error": "no_match",
      "url": null,
      "amount_toman": null,
      "found": false,
@@ -125,12 +125,12 @@
      "price_matches_page": false,
      "link_valid": false,
      "currency_ok": false,
-     "detail": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\nnavigating to \"https://www.digikala.com/search/?q=%D8%B3%D8%A7%D9%85%D8%B3%D9%88%D9%86%DA%AF%20galaxy%20s24%20ultra\", waiting until \"networ"
+     "detail": null
     },
     {
      "product": "redmi-note-13",
      "strategy": null,
-     "error": "network",
+     "error": "no_match",
      "url": null,
      "amount_toman": null,
      "found": false,
@@ -139,12 +139,12 @@
      "price_matches_page": false,
      "link_valid": false,
      "currency_ok": false,
-     "detail": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\nnavigating to \"https://www.digikala.com/search/?q=%D8%B4%DB%8C%D8%A7%D8%A6%D9%88%D9%85%DB%8C%20redmi%20note%2013\", waiting until \"networkid"
+     "detail": null
     },
     {
      "product": "poco-x6-pro",
      "strategy": null,
-     "error": "network",
+     "error": "no_match",
      "url": null,
      "amount_toman": null,
      "found": false,
@@ -153,7 +153,7 @@
      "price_matches_page": false,
      "link_valid": false,
      "currency_ok": false,
-     "detail": "TimeoutError: Page.goto: Timeout 45000ms exceeded.\nCall log:\nnavigating to \"https://www.digikala.com/search/?q=%D8%B4%DB%8C%D8%A7%D8%A6%D9%88%D9%85%DB%8C%20poco%20x6%20pro\", waiting until \"networkidle"
+     "detail": null
     }
    ]
   },
