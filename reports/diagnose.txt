@@ -1,7 +1,7 @@
 
 == digikala  https://www.digikala.com/search/?q=iphone%2013
  robots.txt: HTTP 200, 1321 bytes
- search page: HTTP 200, 14594 bytes, challenge-page: False, ld+json blocks: 0, JSON-LD products: 0
+ search page: HTTP 200, 14664 bytes, challenge-page: False, ld+json blocks: 0, JSON-LD products: 0
 
 == torob  https://torob.com/search/?query=iphone%2013
  robots.txt: HTTP 200, 171 bytes
